@@ -4,6 +4,7 @@ Loads settings from environment variables using Pydantic Settings.
 """
 
 from typing import List, Optional
+from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import Field
 
@@ -33,7 +34,14 @@ class Settings(BaseSettings):
     # LLM Provider Configuration
     LLM_PROVIDER: str = Field(default="gemini", description="gemini | openai | claude | local")
     LLM_API_KEY: Optional[str] = Field(default=None, description="API key for the selected LLM provider")
-    LLM_MODEL: str = Field(default="gemini-2.0-flash", description="Default model identifier")
+    LLM_MODEL: str = Field(default="", description="Explicit model identifier available to your provider account")
+    LLM_BASE_URL: Optional[str] = None
+    LLM_TIMEOUT_SECONDS: float = Field(default=90, ge=1, le=300)
+    LLM_MAX_RETRIES: int = Field(default=2, ge=0, le=5)
+    LLM_MAX_CONCURRENCY: int = Field(default=3, ge=1, le=8)
+    AGENT_MAX_STEPS: int = Field(default=6, ge=2, le=12)
+    AGENT_MAX_REVISIONS: int = Field(default=2, ge=0, le=4)
+    ANALYSIS_TIMEOUT_SECONDS: int = Field(default=1200, ge=30, le=3600)
 
     # Embeddings Provider Configuration
     EMBEDDING_PROVIDER: str = Field(default="local", description="local | gemini | openai")
@@ -68,7 +76,7 @@ class Settings(BaseSettings):
     MAX_UPLOAD_SIZE_MB: int = 50
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=str(Path(__file__).resolve().parents[3] / ".env"),
         env_file_encoding="utf-8",
         extra="ignore"
     )

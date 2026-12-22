@@ -1,69 +1,48 @@
-"""
-Global Pytest Configuration and Fixtures for Curriculum Intelligence System.
-"""
-import os
+"""Isolated database/report fixtures. Tests never mutate the user's curriculum."""
 import sys
+import shutil
+from pathlib import Path
 import pytest
 
-# Ensure backend and project root are on sys.path
-backend_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "backend"))
-project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-for p in [backend_dir, project_root]:
-    if p not in sys.path:
-        sys.path.insert(0, p)
-
-# Initialize Cython compatibility shim for Windows environments
-import app.core.cython_compat
-
-from app.database.session import SessionLocal, init_db, engine
-from app.models.users import User, Role
-from app.models.curriculum import Department, Programme, Curriculum, Course
-from app.auth.security import get_password_hash
+root = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(root / 'backend'), str(root)]
+import app.core.cython_compat  # noqa
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import sessionmaker
+from app.models.curriculum import CurriculumVersion
 
 
-@pytest.fixture(scope="session", autouse=True)
-def setup_database():
-    """Ensure database schema is created and initialized."""
-    init_db()
-    yield
+@pytest.fixture(scope='session')
+def seed_database(tmp_path_factory):
+    from scripts import seed_db
+    path = tmp_path_factory.mktemp('cis-seed') / 'seed.db'
+    original_engine, original_factory = seed_db.engine, seed_db.SessionFactory
+    engine = create_engine(f'sqlite:///{path.as_posix()}')
+    try:
+        seed_db.engine = engine
+        seed_db.SessionFactory = sessionmaker(bind=engine)
+        seed_db.seed()
+    finally:
+        seed_db.engine, seed_db.SessionFactory = original_engine, original_factory
+        engine.dispose()
+    return path
 
 
-@pytest.fixture(scope="function")
-def db_session():
-    """Provide a transactional database session for tests."""
-    session = SessionLocal()
+@pytest.fixture
+def db_session(seed_database, tmp_path, monkeypatch):
+    from app.reporting import report_generator
+    monkeypatch.setattr(report_generator, 'REPORT_OUTPUT_DIR', str(tmp_path))
+    path = tmp_path / 'test.db'
+    shutil.copy2(seed_database, path)
+    engine = create_engine(f'sqlite:///{path.as_posix()}', connect_args={'check_same_thread': False})
+    session = sessionmaker(bind=engine, expire_on_commit=False)()
     try:
         yield session
     finally:
         session.close()
+        engine.dispose()
 
 
-@pytest.fixture(scope="function")
+@pytest.fixture
 def sample_curriculum(db_session):
-    """Retrieve or create a test curriculum."""
-    curr = db_session.query(Curriculum).first()
-    if not curr:
-        dept = Department(name="Computer Science & Engineering", code="CSE")
-        db_session.add(dept)
-        db_session.flush()
-
-        prog = Programme(
-            department_id=dept.id,
-            name="B.Tech Computer Science & Engineering",
-            code="BTECH-CSE",
-            degree_type="B.Tech",
-            total_semesters=8,
-            total_credits=160
-        )
-        db_session.add(prog)
-        db_session.flush()
-
-        curr = Curriculum(
-            programme_id=prog.id,
-            academic_year="2024-2025",
-            version_tag="2024-R1",
-            status="ANALYZED"
-        )
-        db_session.add(curr)
-        db_session.commit()
-    return curr
+    return db_session.scalars(select(CurriculumVersion)).first()

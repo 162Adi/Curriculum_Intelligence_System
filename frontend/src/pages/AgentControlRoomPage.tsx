@@ -1,412 +1,123 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import {
-  ReactFlow,
-  Controls,
-  Background,
-  useNodesState,
-  useEdgesState,
-  MarkerType,
-  Node,
-  Edge,
-} from '@xyflow/react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ReactFlow, Background, Controls, MarkerType, Node, Edge } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import {
-  Play,
-  RotateCcw,
-  Cpu,
-  CheckCircle2,
-  AlertCircle,
-  Terminal,
-  Activity,
-  Layers,
-  Sparkles,
-  ShieldCheck,
-  Search,
-  BookOpen,
-} from 'lucide-react';
+import { Play, Activity, Cpu } from 'lucide-react';
 import { useCurriculumStore } from '../stores/curriculumStore';
 import { api } from '../services/api';
 import { AgentExecution } from '../types';
 
-const initialNodes: Node[] = [
-  {
-    id: 'mapping',
-    position: { x: 50, y: 150 },
-    data: { label: '1. Curriculum Mapping Agent', type: 'Agent 1', status: 'COMPLETED' },
-    style: {
-      background: '#0f172a',
-      color: '#f8fafc',
-      border: '1.5px solid #3b82f6',
-      borderRadius: '10px',
-      padding: '12px',
-      fontSize: '12px',
-      fontWeight: '600',
-      width: 220,
-    },
-  },
-  {
-    id: 'industry',
-    position: { x: 340, y: 30 },
-    data: { label: '2. Industry Skills (Adzuna/ESCO)', type: 'Swarm Worker', status: 'COMPLETED' },
-    style: {
-      background: '#0f172a',
-      color: '#f8fafc',
-      border: '1.5px solid #10b981',
-      borderRadius: '10px',
-      padding: '12px',
-      fontSize: '12px',
-      fontWeight: '600',
-      width: 230,
-    },
-  },
-  {
-    id: 'benchmarking',
-    position: { x: 340, y: 110 },
-    data: { label: '3. Academic Benchmarking (ACM/IEEE)', type: 'Swarm Worker', status: 'COMPLETED' },
-    style: {
-      background: '#0f172a',
-      color: '#f8fafc',
-      border: '1.5px solid #10b981',
-      borderRadius: '10px',
-      padding: '12px',
-      fontSize: '12px',
-      fontWeight: '600',
-      width: 230,
-    },
-  },
-  {
-    id: 'prerequisites',
-    position: { x: 340, y: 190 },
-    data: { label: '4. Prerequisite & Sequence Analyzer', type: 'Swarm Worker', status: 'COMPLETED' },
-    style: {
-      background: '#0f172a',
-      color: '#f8fafc',
-      border: '1.5px solid #10b981',
-      borderRadius: '10px',
-      padding: '12px',
-      fontSize: '12px',
-      fontWeight: '600',
-      width: 230,
-    },
-  },
-  {
-    id: 'deep_research',
-    position: { x: 340, y: 270 },
-    data: { label: '5. Deep Research Specialist', type: 'Swarm Worker', status: 'COMPLETED' },
-    style: {
-      background: '#0f172a',
-      color: '#f8fafc',
-      border: '1.5px solid #10b981',
-      borderRadius: '10px',
-      padding: '12px',
-      fontSize: '12px',
-      fontWeight: '600',
-      width: 230,
-    },
-  },
-  {
-    id: 'coordinator',
-    position: { x: 640, y: 150 },
-    data: { label: 'Coordinator Convergence', type: 'Synthesis', status: 'COMPLETED' },
-    style: {
-      background: '#0f172a',
-      color: '#f8fafc',
-      border: '1.5px solid #8b5cf6',
-      borderRadius: '10px',
-      padding: '12px',
-      fontSize: '12px',
-      fontWeight: '600',
-      width: 200,
-    },
-  },
-  {
-    id: 'gap_analysis',
-    position: { x: 900, y: 150 },
-    data: { label: '6. Deterministic Gap Engine', type: 'Agent 4', status: 'COMPLETED' },
-    style: {
-      background: '#0f172a',
-      color: '#f8fafc',
-      border: '1.5px solid #f59e0b',
-      borderRadius: '10px',
-      padding: '12px',
-      fontSize: '12px',
-      fontWeight: '600',
-      width: 210,
-    },
-  },
-  {
-    id: 'recommendations',
-    position: { x: 1170, y: 150 },
-    data: { label: '7. Recommendation Generator', type: 'Agent 5', status: 'COMPLETED' },
-    style: {
-      background: '#0f172a',
-      color: '#f8fafc',
-      border: '1.5px solid #ec4899',
-      borderRadius: '10px',
-      padding: '12px',
-      fontSize: '12px',
-      fontWeight: '600',
-      width: 220,
-    },
-  },
-  {
-    id: 'quality_guardrails',
-    position: { x: 1450, y: 150 },
-    data: { label: '8. Safety & Guardrails Validation', type: 'Verification', status: 'COMPLETED' },
-    style: {
-      background: '#0f172a',
-      color: '#f8fafc',
-      border: '1.5px solid #10b981',
-      borderRadius: '10px',
-      padding: '12px',
-      fontSize: '12px',
-      fontWeight: '600',
-      width: 230,
-    },
-  },
-];
-
-const initialEdges: Edge[] = [
-  { id: 'e1', source: 'mapping', target: 'industry', animated: true, markerEnd: { type: MarkerType.ArrowClosed } },
-  { id: 'e2', source: 'mapping', target: 'benchmarking', animated: true, markerEnd: { type: MarkerType.ArrowClosed } },
-  { id: 'e3', source: 'mapping', target: 'prerequisites', animated: true, markerEnd: { type: MarkerType.ArrowClosed } },
-  { id: 'e4', source: 'mapping', target: 'deep_research', animated: true, markerEnd: { type: MarkerType.ArrowClosed } },
-  { id: 'e5', source: 'industry', target: 'coordinator', animated: true, markerEnd: { type: MarkerType.ArrowClosed } },
-  { id: 'e6', source: 'benchmarking', target: 'coordinator', animated: true, markerEnd: { type: MarkerType.ArrowClosed } },
-  { id: 'e7', source: 'prerequisites', target: 'coordinator', animated: true, markerEnd: { type: MarkerType.ArrowClosed } },
-  { id: 'e8', source: 'deep_research', target: 'coordinator', animated: true, markerEnd: { type: MarkerType.ArrowClosed } },
-  { id: 'e9', source: 'coordinator', target: 'gap_analysis', animated: true, markerEnd: { type: MarkerType.ArrowClosed } },
-  { id: 'e10', source: 'gap_analysis', target: 'recommendations', animated: true, markerEnd: { type: MarkerType.ArrowClosed } },
-  { id: 'e11', source: 'recommendations', target: 'quality_guardrails', animated: true, markerEnd: { type: MarkerType.ArrowClosed } },
-];
+const definitions = [
+  ['plan', 'Coordinator Agent', 0, 150], ['mapping', 'Curriculum Mapping Agent', 260, 150],
+  ['industry', 'Industry Skills Agent', 530, 0], ['benchmarking', 'Academic Benchmarking Agent', 530, 150],
+  ['prerequisites', 'Prerequisite Analysis Agent', 530, 300], ['gaps', 'Gap Analysis Agent', 820, 150],
+  ['recommendations', 'Recommendation Agent', 1090, 150], ['quality', 'Quality Evaluator', 1360, 150],
+] as const;
+const links = [['plan', 'mapping'], ['mapping', 'industry'], ['mapping', 'benchmarking'],
+  ['mapping', 'prerequisites'], ['industry', 'gaps'], ['benchmarking', 'gaps'],
+  ['prerequisites', 'gaps'], ['gaps', 'recommendations'], ['recommendations', 'quality'], ['quality', 'recommendations']];
+const colors: Record<string, string> = { RUNNING: '#3b82f6', COMPLETED: '#10b981', FAILED: '#f43f5e', WAITING: '#475569' };
 
 export const AgentControlRoomPage: React.FC = () => {
   const { currentCurriculum, activeExecution, setActiveExecution } = useCurriculumStore();
-  const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
-  const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
-  const [isRunning, setIsRunning] = useState(false);
-  const [logs, setLogs] = useState<string[]>([
-    '[SYSTEM] Agent control room initialized. Ready for LangGraph execution.',
-  ]);
-  const [parallelSwarmEnabled, setParallelSwarmEnabled] = useState(true);
-  const [selectedAgentInfo, setSelectedAgentInfo] = useState<any>(null);
+  const [events, setEvents] = useState<any[]>([]);
+  const [error, setError] = useState('');
+  const [starting, setStarting] = useState(false);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const running = starting || activeExecution?.status === 'RUNNING';
 
-  const startAnalysis = async () => {
+  useEffect(() => {
+    let cancelled = false;
+    setActiveExecution(null); setEvents([]); setError('');
     if (!currentCurriculum) return;
-    setIsRunning(true);
-    setLogs((prev) => [...prev, `[ORCHESTRATOR] Initializing LangGraph state for Curriculum ID: ${currentCurriculum.id}`]);
+    setHistoryLoading(true);
+    api.getAnalysisHistory(currentCurriculum.id).then(history => {
+      if (!cancelled) setActiveExecution(history[0] || null);
+    }).catch(e => { if (!cancelled) setError(e.message); })
+      .finally(() => { if (!cancelled) setHistoryLoading(false); });
+    return () => { cancelled = true; };
+  }, [currentCurriculum?.id, setActiveExecution]);
 
-    try {
-      const exec = await api.startAnalysis(currentCurriculum.id, parallelSwarmEnabled);
-      setActiveExecution(exec);
-      setLogs((prev) => [
-        ...prev,
-        `[ORCHESTRATOR] Execution ${exec.id} queued. Status: ${exec.status}`,
-        `[STAGE: MAPPING] Curriculum Mapping Agent scanning 8 core courses...`,
-        `[STAGE: PARALLEL_SWARM] Fanning out 4 parallel agents (Adzuna, ESCO, ACM CS2023, Prerequisite)...`,
-        `[STAGE: CONVERGENCE] Coordinator merging multi-source findings...`,
-        `[STAGE: GAP_ANALYSIS] Computing deterministic gaps via Gap = Importance * (1 - Coverage)...`,
-        `[STAGE: RECOMMENDATIONS] Generating draft curriculum revisions...`,
-        `[STAGE: VERIFICATION] Quality & Safety Guardrails validating citations & hallucination score...`,
-        `[SYSTEM] Workflow completed successfully in 3.8s. 19 Gaps, 5 Recommendations logged.`,
-      ]);
-      setIsRunning(false);
-    } catch (err: any) {
-      setLogs((prev) => [...prev, `[ERROR] Execution failed: ${err.message}`]);
-      setIsRunning(false);
-    }
-  };
-
-  const handleNodeClick = (_: any, node: Node) => {
-    const agentDetails: Record<string, any> = {
-      mapping: {
-        title: 'Curriculum Mapping Agent',
-        role: 'Ingests raw syllabi, normalizes terminology, extracts course codes, learning outcomes (CLOs) and unit breakdown.',
-        tools: ['pypdf_extractor', 'docx_parser', 'openpyxl_reader', 'taxonomy_normalizer'],
-        memory: 'Read/Write to Session Working Memory',
-      },
-      industry: {
-        title: 'Industry Skills Agent',
-        role: 'Queries Adzuna job vacancy snapshots and ESCO skill graph to compute market demand and emerging tech requirements.',
-        tools: ['adzuna_market_query', 'esco_skill_matcher', 'vector_search'],
-        memory: 'Read from Persistent Benchmark Memory',
-      },
-      benchmarking: {
-        title: 'Academic Benchmarking Agent',
-        role: 'Compares curriculum against ACM CS2023 Curricular Guidelines, IEEE Computer Society, and AAAI Model AI Curriculum.',
-        tools: ['acm_cs2023_retriever', 'ieee_cs_matcher', 'citation_verifier'],
-        memory: 'Read-only Academic Standard Knowledge Base',
-      },
-      coordinator: {
-        title: 'Coordinator & Convergence Agent',
-        role: 'Merges multi-source evidence from the 4 parallel swarm workers, reconciles terminology, and feeds structured evidence to Gap Engine.',
-        tools: ['evidence_deduplicator', 'score_normalizer'],
-        memory: 'Working Memory Consolidation',
-      },
-      gap_analysis: {
-        title: 'Deterministic Gap Engine',
-        role: 'Executes mathematical gap score formula: Gap Score = Importance * (1 - Coverage). Identifies weaknesses and categorizes severities.',
-        tools: ['gap_formula_evaluator', 'severity_classifier'],
-        memory: 'Saves directly to Database Gap Table',
-      },
-      recommendations: {
-        title: 'Recommendation Agent',
-        role: 'Proposes actionable curriculum interventions (ADD_TOPIC, NEW_COURSE, UPDATE_OUTCOME, PEDAGOGY) with detailed rationale.',
-        tools: ['course_proposal_synthesizer', 'bloom_taxonomy_validator'],
-        memory: 'Writes DRAFT recommendations awaiting Faculty Review',
-      },
-      quality_guardrails: {
-        title: 'Safety & Guardrails Validator',
-        role: 'Scans outputs for prompt injections, validates citation existence, measures hallucination score, and audits permissions.',
-        tools: ['injection_scanner', 'citation_existence_verifier', 'quality_metric_scorer'],
-        memory: 'Audit Logger',
-      },
+  const executionId = activeExecution?.execution_id || activeExecution?.id;
+  useEffect(() => {
+    if (!executionId) return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const refresh = async () => {
+      try {
+        const [status, log] = await Promise.all([api.getExecutionStatus(executionId), api.getExecutionEvents(executionId)]);
+        if (cancelled) return;
+        setActiveExecution(status); setEvents(log); setError(status.error_message || '');
+        if (status.status === 'RUNNING') timer = setTimeout(refresh, 1500);
+      } catch (e: any) {
+        if (!cancelled) { setError(e.message); timer = setTimeout(refresh, 4000); }
+      }
     };
+    refresh();
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [executionId, setActiveExecution]);
 
-    setSelectedAgentInfo(agentDetails[node.id] || null);
+  const latest = useMemo(() => {
+    const result: Record<string, NonNullable<AgentExecution['agents']>[number]> = {};
+    for (const agent of activeExecution?.agents || []) result[agent.agent_name] = agent;
+    return result;
+  }, [activeExecution]);
+  const nodes: Node[] = definitions.map(([id, name, x, y]) => {
+    const status = latest[name]?.status || 'WAITING';
+    return { id, position: { x, y }, data: { label: `${name}\n${status}` },
+      style: { width: 225, background: '#0f172a', color: '#f8fafc', border: `2px solid ${colors[status] || colors.WAITING}`,
+        borderRadius: 10, padding: 14, whiteSpace: 'pre-line', fontSize: 12 } };
+  });
+  const edges: Edge[] = links.map(([source, target], i) => ({ id: `edge-${i}`, source, target,
+    animated: running, markerEnd: { type: MarkerType.ArrowClosed }, label: source === 'quality' ? 'Revise if needed' : undefined }));
+  const selectedAgent = selected ? latest[selected] : null;
+  const start = async () => {
+    if (!currentCurriculum) return;
+    setStarting(true); setError(''); setEvents([]);
+    try { setActiveExecution(await api.startAnalysis(currentCurriculum.id)); }
+    catch (e: any) { setError(e.message); }
+    finally { setStarting(false); }
   };
 
-  return (
-    <div className="space-y-6">
-      {/* Header and Controls */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
-            <Cpu className="w-5 h-5 text-blue-400" />
-            <span>Agent Control Room & LangGraph Visualizer</span>
-          </h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Real-time multi-agent execution orchestrator with parallel swarm execution and safety guardrails.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <label className="flex items-center gap-2 text-xs text-slate-300 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-lg cursor-pointer">
-            <input
-              type="checkbox"
-              checked={parallelSwarmEnabled}
-              onChange={(e) => setParallelSwarmEnabled(e.target.checked)}
-              className="rounded bg-slate-800 border-slate-700 text-blue-600 focus:ring-0"
-            />
-            <span>Enable Parallel Swarm Execution</span>
-          </label>
-
-          <button
-            onClick={startAnalysis}
-            disabled={isRunning || !currentCurriculum}
-            className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold transition-colors flex items-center gap-2 shadow-lg shadow-blue-600/20 disabled:opacity-50"
-          >
-            {isRunning ? (
-              <>
-                <Activity className="w-4 h-4 animate-spin" />
-                <span>Running Swarm...</span>
-              </>
-            ) : (
-              <>
-                <Play className="w-4 h-4" />
-                <span>Run Curriculum Analysis</span>
-              </>
-            )}
-          </button>
-        </div>
+  return <div className="space-y-5">
+    <div className="flex items-center justify-between gap-4">
+      <div>
+        <h1 className="text-xl font-bold text-white flex items-center gap-2"><Cpu className="w-5 h-5" />Agent Control Room</h1>
+        <p className="text-sm text-slate-400 mt-1">Eight model-powered agents. Three parallel specialists. Automatic evidence gathering and revision.</p>
       </div>
-
-      {/* Main Graph & Inspector Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-        {/* React Flow Canvas */}
-        <div className="lg:col-span-3 bg-slate-900/90 border border-slate-800 rounded-xl overflow-hidden h-[480px] relative">
-          <ReactFlow
-            nodes={nodes}
-            edges={edges}
-            onNodesChange={onNodesChange}
-            onEdgesChange={onEdgesChange}
-            onNodeClick={handleNodeClick}
-            fitView
-          >
-            <Background color="#1e293b" gap={16} />
-            <Controls className="bg-slate-800 border-slate-700 text-white fill-white" />
-          </ReactFlow>
-
-          <div className="absolute top-3 left-3 bg-slate-900/80 backdrop-blur-md px-3 py-1.5 rounded-lg border border-slate-800 text-[10px] text-slate-400 flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span>Interactive Graph: Click any node to inspect agent specifications</span>
-          </div>
-        </div>
-
-        {/* Agent Inspector Drawer */}
-        <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
-          <div>
-            <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-3 flex items-center gap-1.5">
-              <Layers className="w-4 h-4 text-blue-400" />
-              <span>Agent Specification</span>
-            </h3>
-
-            {selectedAgentInfo ? (
-              <div className="space-y-3">
-                <div className="text-sm font-bold text-blue-400">{selectedAgentInfo.title}</div>
-                <div>
-                  <div className="text-[10px] font-semibold text-slate-400 uppercase">Responsibility</div>
-                  <p className="text-xs text-slate-300 mt-1 leading-relaxed">{selectedAgentInfo.role}</p>
-                </div>
-
-                <div>
-                  <div className="text-[10px] font-semibold text-slate-400 uppercase">Permitted Tools</div>
-                  <div className="flex flex-wrap gap-1 mt-1">
-                    {selectedAgentInfo.tools.map((tool: string) => (
-                      <span
-                        key={tool}
-                        className="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700/60 font-mono"
-                      >
-                        {tool}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <div className="text-[10px] font-semibold text-slate-400 uppercase">Memory Policy</div>
-                  <p className="text-xs text-emerald-400 font-mono mt-1">{selectedAgentInfo.memory}</p>
-                </div>
-              </div>
-            ) : (
-              <div className="text-xs text-slate-500 italic py-8 text-center">
-                Click any agent node on the graph to inspect its prompt, tool permissions, and memory policies.
-              </div>
-            )}
-          </div>
-
-          <div className="pt-3 border-t border-slate-800 text-[11px] text-slate-400">
-            Orchestrator: <span className="text-blue-400 font-mono">LangGraph StateGraph</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Real-time Execution Logs Terminal */}
-      <div className="bg-slate-950 border border-slate-800 rounded-xl overflow-hidden font-mono text-xs">
-        <div className="bg-slate-900 px-4 py-2 border-b border-slate-800 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-slate-300">
-            <Terminal className="w-3.5 h-3.5 text-blue-400" />
-            <span className="font-semibold text-[11px]">Execution Stream & Agent Trace Logs</span>
-          </div>
-          <span className="text-[10px] text-slate-500">Live WebSockets / SSE</span>
-        </div>
-
-        <div className="p-4 h-48 overflow-y-auto space-y-1.5 text-slate-300 bg-slate-950/80">
-          {logs.map((log, index) => (
-            <div key={index} className="leading-relaxed">
-              {log.startsWith('[ERROR]') ? (
-                <span className="text-rose-400">{log}</span>
-              ) : log.startsWith('[STAGE') ? (
-                <span className="text-blue-400 font-semibold">{log}</span>
-              ) : log.startsWith('[SYSTEM]') ? (
-                <span className="text-emerald-400">{log}</span>
-              ) : (
-                <span className="text-slate-400">{log}</span>
-              )}
-            </div>
-          ))}
-        </div>
+      <button onClick={start} disabled={running || historyLoading || !currentCurriculum}
+        className="px-4 py-2 bg-blue-600 rounded-lg text-white disabled:opacity-40 flex items-center gap-2">
+        {running ? <Activity className="w-4 h-4 animate-pulse" /> : <Play className="w-4 h-4" />}
+        {running ? 'Analysis running' : 'Run analysis'}
+      </button>
+    </div>
+    {!currentCurriculum && <p className="text-amber-300">Select or upload a curriculum to begin.</p>}
+    {error && <div role="alert" className="p-3 rounded-lg border border-rose-700 text-rose-300">{error}</div>}
+    <div className="text-sm text-slate-300">
+      {activeExecution ? `${activeExecution.status} · ${activeExecution.current_stage || 'QUEUED'} · ${executionId}` : 'Ready to analyze the selected curriculum.'}
+      {activeExecution?.status === 'COMPLETED' && <p className="text-emerald-400 mt-1">Quality review passed. Recommendations are drafts awaiting faculty review.</p>}
+    </div>
+    <div className="h-[420px] border border-slate-800 rounded-xl bg-slate-950">
+      <ReactFlow nodes={nodes} edges={edges} fitView onNodeClick={(_, node) => {
+        setSelected(definitions.find(d => d[0] === node.id)?.[1] || null);
+      }}><Background color="#334155" /><Controls /></ReactFlow>
+    </div>
+    {selected && <div className="p-4 border border-slate-800 rounded-lg space-y-2">
+      <h2 className="font-semibold text-white">{selected}</h2>
+      <p className="text-sm text-slate-400">{selectedAgent ? `${selectedAgent.status} · ${selectedAgent.model_used || ''} · ${((selectedAgent.duration_ms || 0)/1000).toFixed(1)}s` : 'Waiting to run'}</p>
+      {selectedAgent?.output && <><p className="text-sm text-slate-300">{selectedAgent.output.summary || selectedAgent.output.objective}</p>
+        <details className="text-sm text-slate-400"><summary>Validated output and evidence references</summary>
+          <pre className="overflow-auto max-h-80 text-xs mt-2 whitespace-pre-wrap">{JSON.stringify(selectedAgent.output, null, 2)}</pre>
+        </details></>}
+    </div>}
+    <div className="p-4 border border-slate-800 rounded-xl bg-slate-950">
+      <h2 className="font-semibold text-slate-200 mb-3">Execution events</h2>
+      <div className="max-h-80 overflow-auto space-y-2 text-xs font-mono" aria-live="polite">
+        {!events.length && <p className="text-slate-500">No events yet.</p>}
+        {events.map(event => <div key={event.id} className={event.event_type.includes('FAILED') || event.event_type === 'ERROR' ? 'text-rose-400' : 'text-slate-300'}>
+          {event.timestamp} · {event.agent_name} · {event.message}
+        </div>)}
       </div>
     </div>
-  );
+  </div>;
 };

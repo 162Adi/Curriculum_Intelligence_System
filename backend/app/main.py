@@ -25,6 +25,7 @@ import app.core.cython_compat  # noqa: F401
 from app.core.config import settings
 from app.database.session import init_db
 from app.core.ws_manager import ws_manager
+from app.orchestration.recovery import recover_pending_runs
 
 # API Routers
 from app.api.auth import router as auth_router
@@ -37,7 +38,6 @@ from app.api.approvals import router as approvals_router
 from app.api.reports import router as reports_router
 from app.api.integrations import router as integrations_router
 from app.api.memory import router as memory_router
-from app.api.studio import router as studio_router
 from app.api.admin import router as admin_router
 
 
@@ -45,7 +45,12 @@ from app.api.admin import router as admin_router
 async def lifespan(app: FastAPI):
     """Application lifespan context manager: initializes database on startup."""
     init_db()
+    recovery_tasks = recover_pending_runs()
     yield
+    import asyncio
+    for task in recovery_tasks:
+        task.cancel()
+    await asyncio.gather(*recovery_tasks, return_exceptions=True)
 
 
 app = FastAPI(
@@ -78,7 +83,6 @@ app.include_router(approvals_router, prefix="/api")
 app.include_router(reports_router, prefix="/api")
 app.include_router(integrations_router, prefix="/api")
 app.include_router(memory_router, prefix="/api")
-app.include_router(studio_router, prefix="/api")
 app.include_router(admin_router, prefix="/api")
 
 
@@ -99,6 +103,14 @@ def root():
 @app.websocket("/ws/executions/{execution_id}")
 async def websocket_execution_stream(websocket: WebSocket, execution_id: str):
     """Real-time WebSocket endpoint streaming agent state changes to React Flow Agent Control Room."""
+    from app.database.session import SessionLocal
+    from app.auth.rbac import get_current_user
+    try:
+        with SessionLocal() as db:
+            get_current_user(websocket.query_params.get("token", ""), db)
+    except Exception:
+        await websocket.close(code=1008)
+        return
     await ws_manager.connect(websocket, execution_id)
     try:
         while True:

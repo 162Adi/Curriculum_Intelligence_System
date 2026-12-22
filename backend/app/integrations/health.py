@@ -20,7 +20,7 @@ class IntegrationHealthService:
             results["adzuna"] = {
                 "name": "Adzuna Job Market API",
                 "status": "CONFIGURED",
-                "is_live": True,
+                "is_live": False,
                 "details": f"Credentials configured for App ID: {settings.ADZUNA_APP_ID[:4]}****"
             }
         else:
@@ -28,39 +28,39 @@ class IntegrationHealthService:
                 "name": "Adzuna Job Market API",
                 "status": "NOT_CONFIGURED",
                 "is_live": False,
-                "details": "Using verified curated India tech market dataset (Q1-2026 snapshot: Bengaluru, Hyderabad, Pune, Mumbai)."
+                "details": "Live job lookup is unavailable. Agents disclose the provenance of any stored snapshot they use."
             }
 
         # 2. ESCO Skills Taxonomy
         results["esco"] = {
             "name": "ESCO Skills & Occupations Taxonomy",
-            "status": "CONNECTED",
-            "is_live": True,
-            "details": "Active in-memory taxonomy normalizer covering 500+ technology competencies."
+            "status": "LOCAL",
+            "is_live": False,
+            "details": "Local taxonomy mapping; not a live ESCO connection."
         }
 
         # 3. Academic Standards Corpus (ACM / IEEE / AAAI)
         results["academic_corpus"] = {
             "name": "Academic Curriculum Standards Corpus",
-            "status": "CONNECTED",
-            "is_live": True,
-            "details": "Official ACM CS2023, IEEE-CS, and AAAI AI curriculum requirements indexed with citations."
+            "status": "LOCAL",
+            "is_live": False,
+            "details": "Stored academic references. Agents disclose missing evidence and unverified citations."
         }
 
         # 4. LLM Provider
-        if settings.LLM_API_KEY:
+        if settings.LLM_API_KEY or (settings.LLM_PROVIDER == "local" and settings.LLM_BASE_URL):
             results["llm_provider"] = {
                 "name": f"LLM Provider ({settings.LLM_PROVIDER.upper()})",
-                "status": "CONNECTED",
-                "is_live": True,
-                "details": f"Model: {settings.LLM_MODEL}"
+                "status": "CONFIGURED",
+                "is_live": False,
+                "details": f"Model: {settings.LLM_MODEL}. Credentials configured; availability is verified during execution."
             }
         else:
             results["llm_provider"] = {
                 "name": f"LLM Provider ({settings.LLM_PROVIDER.upper()})",
                 "status": "NOT_CONFIGURED",
                 "is_live": False,
-                "details": "API key not set. CIS intelligent deterministic analyzer and heuristic engine active."
+                "details": "Configure LLM_API_KEY and LLM_MODEL. Autonomous analysis will not silently fall back to templates."
             }
 
         # 5. MCP Server

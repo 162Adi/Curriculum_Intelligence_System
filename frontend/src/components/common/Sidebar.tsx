@@ -40,22 +40,6 @@ const mainNavItems = [
   { name: 'Reports & Exports', path: '/reports', icon: FileDown },
 ];
 
-const studioItems = [
-  { name: 'Studio Hub', path: '/studio', icon: Layers },
-  { name: '1. Agent vs Chatbot', path: '/studio/agent-vs-chatbot', icon: BrainCircuit },
-  { name: '2. Tool-Using Agent', path: '/studio/tool-using-agent', icon: Wrench },
-  { name: '3. Skill Creation', path: '/studio/skill-creation', icon: BookOpen },
-  { name: '4. Memory & Retrieval', path: '/studio/memory-retrieval', icon: Database },
-  { name: '5. MCP Connector', path: '/studio/mcp-connector', icon: Server },
-  { name: '6. OpenClaw Runtime', path: '/studio/openclaw-runtime', icon: Terminal },
-  { name: '7. Agentic Node Graph', path: '/studio/node-graph', icon: GitBranch },
-  { name: '8. Parallel Swarm', path: '/studio/parallel-swarm', icon: Cpu },
-  { name: '9. Deep Research', path: '/studio/deep-research', icon: Search },
-  { name: '10. Cloud Operations', path: '/studio/cloud-ops', icon: Cloud },
-  { name: '11. SDLC Factory', path: '/studio/sdlc-factory', icon: Code2 },
-  { name: '12. Safety & Governance', path: '/studio/safety-governance', icon: ShieldCheck },
-  { name: '13. Discipline-Specific', path: '/studio/discipline-agents', icon: Compass },
-];
 
 const systemItems = [
   { name: 'Memory Explorer', path: '/memory', icon: Database },
@@ -108,32 +92,6 @@ export const Sidebar: React.FC = () => {
                 }
               >
                 <item.icon className="w-4 h-4 shrink-0 text-slate-400" />
-                <span className="truncate">{item.name}</span>
-              </NavLink>
-            ))}
-          </nav>
-        </div>
-
-        {/* Section B: Agentic AI Studio */}
-        <div>
-          <div className="px-3 mb-2 flex items-center justify-between text-[11px] font-semibold text-blue-400 uppercase tracking-wider">
-            <span>Agentic AI Studio</span>
-            <span className="text-[9px] px-1 bg-blue-900/40 text-blue-300 rounded border border-blue-700/50">13 Labs</span>
-          </div>
-          <nav className="space-y-0.5">
-            {studioItems.map((item) => (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                className={({ isActive }) =>
-                  `flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                    isActive
-                      ? 'bg-blue-600/20 text-blue-300 border border-blue-500/40'
-                      : 'text-slate-400 hover:bg-slate-800/50 hover:text-slate-200'
-                  }`
-                }
-              >
-                <item.icon className="w-3.5 h-3.5 shrink-0 text-blue-400/80" />
                 <span className="truncate">{item.name}</span>
               </NavLink>
             ))}

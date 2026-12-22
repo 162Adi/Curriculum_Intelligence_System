@@ -96,20 +96,20 @@ def get_curriculum_report_summary(
     gaps_count = len(db.execute(select(GapResult).where(GapResult.curriculum_version_id == curriculum_id)).scalars().all())
     recs_count = len(db.execute(select(Recommendation).where(Recommendation.curriculum_version_id == curriculum_id)).scalars().all())
     
-    if gaps_count == 0:
-        gaps_count = len(db.execute(select(GapResult)).scalars().all()) or 19
-    if recs_count == 0:
-        recs_count = len(db.execute(select(Recommendation)).scalars().all()) or 5
-    if courses_count == 0:
-        courses_count = v.total_courses if v else 8
+    if not v:
+        raise HTTPException(status_code=404, detail="Curriculum not found")
+    from app.models.agent_history import WorkflowCheckpoint
+    checkpoints = db.scalars(select(WorkflowCheckpoint).order_by(desc(WorkflowCheckpoint.created_at))).all()
+    latest = next((c for c in checkpoints if (c.checkpoint_data or {}).get("curriculum_version_id") == curriculum_id), None)
+    review = (latest.checkpoint_data.get("state", {}).get("quality", {}) if latest else {})
 
     return {
         "curriculum_id": curriculum_id,
-        "courses_count": courses_count or 8,
+        "courses_count": courses_count,
         "gaps_count": gaps_count,
         "recommendations_count": recs_count,
-        "quality_score": 100.0,
-        "status": v.status if v else "ANALYZED"
+        "quality_status": "PASSED" if review.get("passed") else "NEEDS_REVISION" if review else "NOT_EVALUATED",
+        "status": v.status
     }
 
 

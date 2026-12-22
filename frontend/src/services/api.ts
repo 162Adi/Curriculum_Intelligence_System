@@ -8,7 +8,6 @@ import {
   Gap,
   Recommendation,
   ApprovalRecord,
-  StudioCapability,
   AdminFileItem
 } from '../types';
 
@@ -177,11 +176,11 @@ class ApiClient {
   }
 
   // --- Analysis & Execution Endpoints ---
-  async startAnalysis(curriculumId: string, parallelSwarm: boolean = true): Promise<AgentExecution> {
+  async startAnalysis(curriculumId: string): Promise<AgentExecution> {
     const res = await fetch(`${API_BASE}/analysis/start`, {
       method: 'POST',
       headers: this.getHeaders(),
-      body: JSON.stringify({ curriculum_id: curriculumId, enable_parallel_swarm: parallelSwarm }),
+      body: JSON.stringify({ curriculum_id: curriculumId }),
     });
     return this.handleResponse<AgentExecution>(res);
   }
@@ -193,6 +192,16 @@ class ApiClient {
     return this.handleResponse<AgentExecution>(res);
   }
 
+  async getExecutionEvents(executionId: string): Promise<any[]> {
+    const res = await fetch(`${API_BASE}/analysis/${executionId}/events`, { headers: this.getHeaders() });
+    return this.handleResponse<any[]>(res);
+  }
+
+  async getAnalysisResults(executionId: string): Promise<any> {
+    const res = await fetch(`${API_BASE}/analysis/${executionId}/results`, { headers: this.getHeaders() });
+    return this.handleResponse(res);
+  }
+
   async getAnalysisHistory(curriculumId: string): Promise<AgentExecution[]> {
     const res = await fetch(`${API_BASE}/analysis/${curriculumId}/history`, {
       headers: this.getHeaders(),
@@ -202,7 +211,7 @@ class ApiClient {
 
   // --- Gaps Endpoints ---
   async getGaps(curriculumId?: string): Promise<Gap[]> {
-    const url = curriculumId ? `${API_BASE}/gaps/${curriculumId}` : `${API_BASE}/gaps`;
+    const url = curriculumId ? `${API_BASE}/gaps?curriculum_version_id=${encodeURIComponent(curriculumId)}` : `${API_BASE}/gaps`;
     const res = await fetch(url, {
       headers: this.getHeaders(),
     });
@@ -211,7 +220,7 @@ class ApiClient {
 
   // --- Recommendations Endpoints ---
   async getRecommendations(curriculumId?: string): Promise<Recommendation[]> {
-    const url = curriculumId ? `${API_BASE}/recommendations/${curriculumId}` : `${API_BASE}/recommendations`;
+    const url = curriculumId ? `${API_BASE}/recommendations?curriculum_version_id=${encodeURIComponent(curriculumId)}` : `${API_BASE}/recommendations`;
     const res = await fetch(url, {
       headers: this.getHeaders(),
     });
@@ -341,23 +350,6 @@ class ApiClient {
   async getMemoryStats(): Promise<any> {
     const res = await fetch(`${API_BASE}/memory/stats`, {
       headers: this.getHeaders(),
-    });
-    return this.handleResponse(res);
-  }
-
-  // --- Agentic Studio Endpoints ---
-  async getStudioCapabilities(): Promise<StudioCapability[]> {
-    const res = await fetch(`${API_BASE}/studio/capabilities`, {
-      headers: this.getHeaders(),
-    });
-    return this.handleResponse<StudioCapability[]>(res);
-  }
-
-  async runStudioCapability(capabilityId: string, params: Record<string, any> = {}): Promise<any> {
-    const res = await fetch(`${API_BASE}/studio/run/${capabilityId}`, {
-      method: 'POST',
-      headers: this.getHeaders(),
-      body: JSON.stringify(params),
     });
     return this.handleResponse(res);
   }

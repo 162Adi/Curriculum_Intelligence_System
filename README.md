@@ -1,224 +1,95 @@
-# CURRICULUM INTELLIGENCE SYSTEM (CIS)
+# Curriculum Intelligence System
 
-> *"Bridging Academic Learning and Industry Requirements Through Agentic Intelligence."*
+CIS analyses an uploaded university curriculum using eight LLM-powered roles, parallel evidence gathering, deterministic scoring, and an automatic review/revision loop. Recommendations remain drafts until faculty approves them.
 
----
+## Workflow
 
-## 1. Executive Summary & Purpose
-
-The **Curriculum Intelligence System (CIS)** is a university-grade multi-agent AI platform engineered to solve a critical academic problem: **the divergence between university curricula and rapidly evolving industry competencies**.
-
-Traditional curriculum revision cycles take 3 to 5 years, relying on manual faculty committees and subjective surveys. CIS replaces this with continuous, evidence-based agentic intelligence. Powered by **LangGraph orchestration**, a **Model Context Protocol (MCP)** server, an **OpenClaw runtime gateway**, and deterministic mathematical gap scoring, CIS autonomously maps curricula, queries live job vacancy data (Adzuna & ESCO), benchmarks international academic standards (ACM CS2023, IEEE-CS, AAAI), computes gaps, and synthesizes faculty-in-the-loop proposals with one-click export to accreditation-ready PDF, Excel, and PowerPoint dossiers.
-
----
-
-## 2. System Architecture & Product Sections
-
-CIS is built as two distinct yet seamlessly interconnected product sections:
-
-```
-Curriculum Intelligence System (CIS)
-├── SECTION A: MAIN CURRICULUM INTELLIGENCE APPLICATION (Core University Product)
-│   ├── 1. University Authentication & Role-Based Access Control (RBAC)
-│   ├── 2. Department & Academic Programme Selection
-│   ├── 3. Multi-Format Curriculum Ingestion (PDF, DOCX, XLSX, CSV)
-│   ├── 4. Course, Unit & Learning Outcome Structure Workspace
-│   ├── 5. Interactive LangGraph Agent Control Room (React Flow)
-│   ├── 6. Industry Intelligence & Skill Demand Analytics (Adzuna + ESCO)
-│   ├── 7. Academic Benchmarking (ACM CS2023 / IEEE-CS / AAAI)
-│   ├── 8. Deterministic Mathematical Gap Analysis (Gap = Importance * (1 - Coverage))
-│   ├── 9. Actionable Curriculum Revision Recommendations (DRAFT Status)
-│   ├── 10. Granular Faculty Review, Revision Requests & BoS Sign-off
-│   └── 11. Multi-Format Report Generation (ReportLab PDF, openpyxl XLSX, python-pptx PPTX)
-│
-└── SECTION B: AGENTIC AI STUDIO (13 University Curriculum Capabilities)
-    ├── 1. Agent vs Chatbot (Perception -> Tool -> Reflection Loop)
-    ├── 2. Tool-Using Agent (Dynamic Schema & Function Execution)
-    ├── 3. Skill Creation (Authoring & Registering Modular Skills)
-    ├── 4. Memory & Retrieval (Working Memory, Checkpoints, Vector Search)
-    ├── 5. MCP-Style Connector (Model Context Protocol Port 8001)
-    ├── 6. OpenClaw Runtime (Gateway Adapter Port 18789)
-    ├── 7. Agentic Node Graph (LangGraph StateGraph Visualizer)
-    ├── 8. Parallel Swarm (Concurrent Execution & State Convergence)
-    ├── 9. Deep Research Agent (Multi-Source Cited Inquiry)
-    ├── 10. Cloud Operations Agent (Health Telemetry & Latency Probes)
-    ├── 11. Agentic SDLC Factory (Automated Schema Tests & Bloom's Validation)
-    ├── 12. Safety & Governance (Deterministic Injection Defense & RBAC Gates)
-    └── 13. Discipline-Specific Agents (Mechanical ASME, Civil ASCE, Electrical IEEE)
+```mermaid
+flowchart LR
+    Plan[Coordinator: plan] --> Mapping[Curriculum mapping]
+    Mapping --> Industry[Industry skills]
+    Mapping --> Academic[Academic benchmarking]
+    Mapping --> Prerequisites[Prerequisites and sequencing]
+    Industry --> Gaps[Merge and score gaps]
+    Academic --> Gaps
+    Prerequisites --> Gaps
+    Gaps --> Recommendations[Tailored recommendations]
+    Recommendations --> Quality[Independent quality review]
+    Quality -->|Revise within budget| Recommendations
+    Quality -->|Pass| Drafts[Persist drafts for faculty]
+    Quality -->|Budget exhausted| Failed[Record failure and feedback]
 ```
 
----
+`backend/app/orchestration/autonomous.py` constructs and invokes a real LangGraph `StateGraph`. Three specialist branches execute concurrently and the gap node waits for all three. The coordinator chooses investigation focus and search terms. Specialists can autonomously select permitted read-only tools and use their observations before producing validated outputs.
 
-## 3. Technology Stack
+Agents communicate through typed graph state and JSON contracts (`agents/contracts.py`). They share an evidence registry containing IDs, source types, dates, content and available URLs. Outputs referencing unknown evidence or courses are rejected. This checks reference integrity, not factual truth; model review and human review remain necessary.
 
-| Domain | Technology / Library | Architectural Role |
-| :--- | :--- | :--- |
-| **Frontend UI** | React 18, Vite 5, TypeScript | Reactive modern single-page application |
-| **Styling** | Tailwind CSS 3, Lucide Icons | Dark slate academic design system |
-| **Interactive Graph** | `@xyflow/react` (React Flow v12) | Dynamic agent node graph with real-time status pulses |
-| **Visualizations** | Recharts | Market demand vs coverage radar charts and bar distributions |
-| **State Management** | Zustand 5, TanStack Query 5 | Client-side auth, curriculum cache, and server sync |
-| **Notifications** | Sonner | Real-time toast feedback |
-| **Backend API** | Python 3.11+, FastAPI, Uvicorn | Async REST endpoints and WebSocket event streams |
-| **Agent Orchestration** | LangGraph StateGraph | Directed acyclic graph with checkpointing and human-in-the-loop gates |
-| **Data Persistence** | PostgreSQL / SQLite WAL, SQLAlchemy 2 | ACID storage with zero-dependency SQLite WAL fallback |
-| **Vector Memory** | Unit-Vector Cosine Engine / pgvector | Semantic standard retrieval and revision similarity |
-| **Tool Protocol** | Python MCP SDK (`mcp`) | Official Model Context Protocol Server (Port 8001) |
-| **Worker Runtime** | OpenClaw Gateway Service | Dedicated runtime service adapter (Port 18789) |
-| **Security & Auth** | Argon2id (`argon2-cffi`), PyJWT | Memory-hard password hashing and JWT access/refresh tokens |
-| **Document Parsing** | PyMuPDF, `pypdf`, `python-docx`, `openpyxl` | Resilient multi-format syllabus extractor |
-| **Accreditation Reports** | ReportLab, `openpyxl`, `python-pptx` | Numbered-canvas PDFs, multi-tab Excel, and presentation decks |
-| **Test Suite** | pytest, pytest-asyncio | 22 comprehensive unit, agent, integration, security, and E2E tests |
+The final reviewer can request revisions automatically. Agent steps, provider retries, concurrency, total analysis time and review iterations are bounded. Invalid responses and failed requests produce visible failures rather than fabricated results. Old fixed recommendation templates and the Agentic AI Studio have been removed.
 
----
+## Data and tools
 
-## 4. The 5 Specialized Curriculum Agents
+- Curriculum ingestion: PDF, DOCX, XLSX and CSV parsing into courses, topics and outcomes. Extraction remains a document-parser stage; faculty can correct the structure before analysis.
+- `get_curriculum`: the selected version only.
+- `get_industry_snapshot`: stored skill evidence, explicitly labelled as stored and not independently verified.
+- `search_industry_jobs`: live Adzuna results when configured; otherwise an explicit unavailable result.
+- `search_academic_standards`: stored academic reference records. Seeded citations are not presented as independently verified references.
+- `search_web`: optional Tavily search excerpts with source URLs.
+- Gap score: `importance * (1 - coverage)`, with both inputs in `[0, 1]`. Critical >= .70, high >= .45, medium >= .25, low < .25. LLMs estimate importance/coverage; Python calculates the final score.
+- Recommendations: generated from actual run gaps, with validated links and evidence references. Existing faculty decisions are preserved; use a new curriculum version for reanalysis after review.
 
-1. **Curriculum Mapping Agent**: Ingests raw syllabi, normalizes departmental terminology, extracts course codes, contact hours, credits, units, and Course Learning Outcomes (CLOs).
-2. **Industry Skills Agent**: Connects to the **Adzuna API** and **ESCO Taxonomy** to analyze 1,420 Indian tech job vacancies across Bengaluru, Hyderabad, and Pune, quantifying market demand for technical competencies.
-3. **Academic Benchmarking Agent**: Cross-references curriculum content against international curricular guidelines: **ACM CS2023 Guidelines**, **IEEE Computer Society standards**, and the **AAAI Model AI Curriculum**.
-4. **Gap Analysis Agent**: Evaluates curriculum deficits using the deterministic mathematical formula:
-   $$\text{Gap Score} = \text{Importance} \times (1.0 - \text{Coverage})$$
-   Categorizes weaknesses into Critical ($\ge 70$), High ($\ge 45$), Medium ($\ge 25$), and Low ($< 25$).
-5. **Recommendation Agent**: Formulates proposed curriculum actions (`ADD_TOPIC`, `NEW_COURSE`, `UPDATE_OUTCOME`, `PEDAGOGY`) stored in `DRAFT` status awaiting faculty review.
+Industry and academic pages show saved agent findings. The control room polls authenticated execution endpoints and renders actual agent status, durations, failures and tool events. The backend also broadcasts events to authenticated WebSocket clients at `/ws/executions/{id}?token=ACCESS_TOKEN`.
 
----
+## Local setup
 
-## 5. Pre-Seeded Test Credentials
+Python 3.11+ and Node 18+ are required.
 
-The system includes pre-seeded accounts configured with Argon2id password hashes:
-
-| Role | Email | Password | Permissions |
-| :--- | :--- | :--- | :--- |
-| **Faculty** | `faculty@university.edu` | `Faculty@CIS2026!` | Upload syllabi, confirm structure, inspect swarm, approve recommendations |
-| **Reviewer** | `reviewer@university.edu` | `Reviewer@CIS2026!` | Inspect benchmark evidence, add review comments, evaluate gaps |
-| **Management** | `management@university.edu` | `Dean@CIS2026!` | Executive dashboard, BoS final sign-off, download accreditation reports |
-| **Admin** | `admin@university.edu` | `Admin@CIS2026!` | Full RBAC user management, system diagnostics, configuration |
-
-> **Note**: The login screen features **Instant Role Access buttons** allowing one-click login for any of the 4 roles without typing credentials.
-
----
-
-## 6. Quick Start Guide (Windows PowerShell)
-
-### Prerequisites
-- Python 3.11+ installed and on `PATH`
-- Node.js 18+ and `npm` installed and on `PATH`
-
-### Step 1: Install Dependencies
 ```powershell
-# In project root (D:\OG_Agentic)
 pip install -r backend/requirements.txt
-npm --prefix frontend install
+npm.cmd --prefix frontend install
+Copy-Item .env.example .env  # Only when you do not already have .env
 ```
 
-### Step 2: Seed Database
-Populates the CSE Department, B.Tech CSE programme, 8 core syllabus courses (`2024-R1`), ACM CS2023 standards, 1,420 tech job market skills, and all 4 test users:
+Configure the project-root `.env`, which is loaded regardless of the backend working directory:
+
+```dotenv
+LLM_PROVIDER=gemini
+LLM_API_KEY=your-provider-key
+LLM_MODEL=your-available-model-id
+LLM_MAX_CONCURRENCY=3
+LLM_TIMEOUT_SECONDS=90
+LLM_MAX_RETRIES=2
+AGENT_MAX_STEPS=6
+AGENT_MAX_REVISIONS=2
+ANALYSIS_TIMEOUT_SECONDS=1200
+```
+
+Supported transports: Gemini `generateContent`, OpenAI Chat Completions, Claude Messages, and a local OpenAI-compatible service. Set `LLM_PROVIDER=local` and `LLM_BASE_URL=http://localhost:PORT/v1` for local models. Models must support JSON output; provider/model availability must be checked against your account. No credentials or response-body error details are written to execution logs.
+
+Optional: configure `ADZUNA_APP_ID` and `ADZUNA_APP_KEY` for live jobs, and `WEB_SEARCH_PROVIDER=tavily` plus `WEB_SEARCH_API_KEY` for external research. Without those integrations, agents report evidence limitations and can use stored references.
+
 ```powershell
-$env:PYTHONPATH = "backend;."
+$env:PYTHONPATH="backend;."
 python scripts/seed_db.py
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+# In another terminal:
+npm.cmd --prefix frontend run dev
 ```
 
-### Step 3: Launch All Services (One Command)
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/start_cis.ps1
-```
-This automatically launches all 4 services in their respective ports:
-- **Frontend App**: `http://localhost:5173`
-- **Backend API**: `http://localhost:8000/docs`
-- **MCP Server**: `http://localhost:8001/mcp/tools`
-- **OpenClaw Gateway**: `http://localhost:18789/health`
+Open `http://localhost:5173`, sign in, select/upload a curriculum, inspect extracted structure, then run analysis in the control room. Only the frontend and backend are required for this workflow. The old optional `mcp_server/` and `openclaw/` demonstration services are not used by the autonomous pipeline and should not be mistaken for production agent infrastructure.
 
-### Launching Services Individually
-```powershell
-# 1. Start OpenClaw Gateway (Port 18789)
-python openclaw/gateway_service.py
+## Persistence and restart behavior
 
-# 2. Start MCP Server (Port 8001)
-python mcp_server/server.py
+Agent runs, tool invocations, execution events, and application-level checkpoints are stored in SQLAlchemy tables. Final gaps, benchmark results, recommendations and the completion checkpoint are committed together. Failed runs retain previous persisted results.
 
-# 3. Start Backend FastAPI (Port 8000)
-cd backend
-python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+Run **one API worker** with this implementation. On restart, pending analyses are recovered once from a saved analysis/review checkpoint, or replayed from the beginning if no reusable checkpoint exists. Recovery can repeat model calls and incur additional usage. Repeated interruption is marked failed to prevent an endless restart loop. Multi-process/distributed workers require a durable queue and cross-process lease management; they are not implemented here. Checkpoints are application-managed, not a LangGraph database checkpointer.
 
-# 4. Start Frontend (Port 5173)
-cd frontend
-npm run dev
-```
-
----
-
-## 7. Running the Automated Test Suite
-
-CIS includes a comprehensive test suite covering unit tests, agents, security guardrails, integrations, and end-to-end multi-agent execution:
+## Validation
 
 ```powershell
-$env:PYTHONPATH = "backend;."
-pytest tests/ -v
+python -m pytest tests -q
+npm.cmd --prefix frontend run build
 ```
 
-### Test Suite Summary
-```
-tests/agents/test_curriculum_agents.py::test_curriculum_mapping_agent PASSED
-tests/agents/test_curriculum_agents.py::test_industry_skills_agent PASSED
-tests/agents/test_curriculum_agents.py::test_academic_benchmarking_agent PASSED
-tests/agents/test_curriculum_agents.py::test_gap_analysis_and_recommendations PASSED
-tests/agents/test_curriculum_agents.py::test_deep_research_agent PASSED
-tests/agents/test_curriculum_agents.py::test_quality_evaluator PASSED
-tests/end_to_end/test_full_workflow.py::test_full_curriculum_analysis_pipeline PASSED
-tests/integration/test_mcp_openclaw.py::test_mcp_tool_catalog PASSED
-tests/integration/test_mcp_openclaw.py::test_mcp_gap_tool_execution PASSED
-tests/integration/test_mcp_openclaw.py::test_openclaw_adapter_interface PASSED
-tests/integration/test_reports.py::test_pdf_report_generation PASSED
-tests/integration/test_reports.py::test_excel_report_generation PASSED
-tests/integration/test_reports.py::test_pptx_report_generation PASSED
-tests/security/test_security_guardrails.py::test_prompt_injection_scanner PASSED
-tests/security/test_security_guardrails.py::test_approval_boundary_enforcement PASSED
-tests/unit/test_auth_security.py::test_argon2_password_hashing PASSED
-tests/unit/test_auth_security.py::test_jwt_access_and_refresh_tokens PASSED
-tests/unit/test_auth_security.py::test_invalid_token_decoding PASSED
-tests/unit/test_extractor.py::test_csv_extraction PASSED
-tests/unit/test_extractor.py::test_docx_extraction PASSED
-tests/unit/test_gap_formula.py::test_gap_score_formula_calculation PASSED
-tests/unit/test_gap_formula.py::test_gap_boundary_values PASSED
+Tests use temporary databases and report folders. Workflow tests replace only the model boundary and exercise real LangGraph concurrency, evidence tools, automatic revisions, failures, persistence and preservation of faculty decisions. Provider tests use mocked HTTP transports. Passing these tests does not establish that a particular live model/key is available; a configured live run is still required.
 
-====================== 22 passed in 2.02s =======================
-```
-
----
-
-## 8. Section B — Agentic AI Studio (13 Capabilities)
-
-The **Agentic AI Studio** (`/studio`) demonstrates the 13 foundational agentic capabilities:
-
-1. **Agent vs Chatbot** (`/studio/agent-vs-chatbot`): Contrasts passive single-turn responses with autonomous goal execution loops.
-2. **Tool-Using Agent** (`/studio/tool-using-agent`): Dynamic tool selection and Pydantic schema validation.
-3. **Skill Creation** (`/studio/skill-creation`): Dynamic authoring and registration of reusable modular skills.
-4. **Memory & Retrieval** (`/studio/memory-retrieval`): Short-term working RAM, persistent PostgreSQL checkpoints, and vector cosine retrieval.
-5. **MCP-Style Connector** (`/studio/mcp-connector`): Model Context Protocol v1.0 tool federation on port 8001.
-6. **OpenClaw Runtime** (`/studio/openclaw-runtime`): Dedicated gateway connection and subagent dispatch on port 18789.
-7. **Agentic Node Graph** (`/studio/node-graph`): LangGraph StateGraph traversal and checkpointing visualization.
-8. **Parallel Swarm** (`/studio/parallel-swarm`): True concurrent multi-agent execution (`asyncio.gather`) and speedup measurement.
-9. **Deep Research Agent** (`/studio/deep-research`): Autonomous multi-source cited inquiry and evidence synthesis.
-10. **Cloud Operations Agent** (`/studio/cloud-ops`): Automated health telemetry, latency probes, and API quota monitoring.
-11. **Agentic SDLC Factory** (`/studio/sdlc-factory`): Automated test generation, schema verification, and Bloom's taxonomy tests.
-12. **Safety & Governance** (`/studio/safety-governance`): Deterministic prompt injection scanning and RBAC approval barriers.
-13. **Discipline-Specific Agents** (`/studio/discipline-agents`): Specialized domain models for Mechanical (ASME), Civil (ASCE), and Electrical (IEEE) Engineering.
-
----
-
-## 9. Security & Governance Compliance
-
-- **No Self-Approval**: Autonomous AI agents strictly create recommendations in `DRAFT` status; only verified faculty or administrators can approve modifications.
-- **Prompt Injection Defense**: Every uploaded syllabus and input prompt is scanned by the deterministic regex & semantic pattern filter before analysis.
-- **Accreditation Audit Trail**: All actions, approvals, and report generations are permanently logged in the `audit_logs` table with timestamps, IP addresses, and user IDs.
-
----
-
-## 10. Verification & Artifact Inspection
-
-- Implementation Plan: [cis_implementation_plan.md](file:///C:/Users/adity/.gemini/antigravity/brain/e4a7c46a-978f-4277-9b60-0f7b94c9740f/cis_implementation_plan.md)
-- Seed Script: [scripts/seed_db.py](file:///d:/OG_Agentic/scripts/seed_db.py)
-- Sample Syllabi: [data/sample_curriculum/](file:///d:/OG_Agentic/data/sample_curriculum/)
-- Test Suite: [tests/](file:///d:/OG_Agentic/tests/)
-- Launcher: [scripts/start_cis.ps1](file:///d:/OG_Agentic/scripts/start_cis.ps1)
+Provider/graph references: [LangGraph join edges](https://reference.langchain.com/python/langgraph/graph/state/StateGraph/add_edge), [Gemini structured output](https://ai.google.dev/gemini-api/docs/structured-output), [OpenAI Chat API](https://platform.openai.com/docs/api-reference/chat/create), [Claude Messages API](https://platform.claude.com/docs/en/api/messages).

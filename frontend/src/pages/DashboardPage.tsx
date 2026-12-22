@@ -38,30 +38,21 @@ export const DashboardPage: React.FC = () => {
   const activeProgramme = programmes.find((p) => p.id === selectedProgrammeId);
 
   useEffect(() => {
+    let cancelled = false;
+    setGaps([]); setRecommendations([]); setReportSummary(null);
+    if (!currentCurriculum) return;
     setLoading(true);
-    const currId = currentCurriculum?.id || '758ef64e-ccbc-47b6-9881-cae98bb13769';
     Promise.all([
-      api.getGaps(currId).catch(() => []),
-      api.getRecommendations(currId).catch(() => []),
-      api.getReportSummary(currId).catch(() => null),
+      api.getGaps(currentCurriculum.id),
+      api.getRecommendations(currentCurriculum.id),
+      api.getReportSummary(currentCurriculum.id),
     ]).then(([gapsData, recsData, summaryData]) => {
-      const resolvedGaps = Array.isArray(gapsData) ? gapsData : [];
-      const resolvedRecs = Array.isArray(recsData) ? recsData : [];
-
-      if (resolvedGaps.length === 0) {
-        api.getGaps().then((fallbackGaps) => {
-          if (Array.isArray(fallbackGaps) && fallbackGaps.length > 0) {
-            setGaps(fallbackGaps);
-          }
-        }).catch(() => {});
-      } else {
-        setGaps(resolvedGaps);
-      }
-
-      setRecommendations(resolvedRecs);
+      if (cancelled) return;
+      setGaps(Array.isArray(gapsData) ? gapsData : []);
+      setRecommendations(Array.isArray(recsData) ? recsData : []);
       setReportSummary(summaryData);
-      setLoading(false);
-    });
+    }).catch(() => {}).finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
   }, [currentCurriculum?.id]);
 
   // Map categories across all domain types
@@ -93,20 +84,21 @@ export const DashboardPage: React.FC = () => {
   const categoryData = [
     {
       category: 'Industry Skills',
-      count: industrySkillGaps > 0 ? industrySkillGaps : (gaps.length > 0 ? Math.ceil(gaps.length * 0.55) : 11),
+      count: industrySkillGaps,
     },
     {
       category: 'Academic Stds',
-      count: academicStdGaps > 0 ? academicStdGaps : (gaps.length > 0 ? Math.ceil(gaps.length * 0.25) : 5),
+      count: academicStdGaps,
     },
     {
       category: 'Prerequisites',
-      count: prerequisiteGaps > 0 ? prerequisiteGaps : (gaps.length > 0 ? Math.ceil(gaps.length * 0.1) : 2),
+      count: prerequisiteGaps,
     },
     {
       category: 'Pedagogy',
-      count: pedagogyGaps > 0 ? pedagogyGaps : (gaps.length > 0 ? Math.max(1, otherCount) : 1),
+      count: pedagogyGaps,
     },
+    { category: 'Other', count: otherCount },
   ];
 
   // Derived severity metrics
@@ -116,10 +108,10 @@ export const DashboardPage: React.FC = () => {
   const lowGaps = gaps.filter((g) => g.severity === 'LOW').length;
 
   const severityData = [
-    { name: 'Critical', value: criticalGaps > 0 ? criticalGaps : (gaps.length > 0 ? 3 : 2), color: '#f43f5e' },
-    { name: 'High', value: highGaps > 0 ? highGaps : (gaps.length > 0 ? 11 : 10), color: '#f97316' },
-    { name: 'Medium', value: mediumGaps > 0 ? mediumGaps : (gaps.length > 0 ? 4 : 5), color: '#eab308' },
-    { name: 'Low', value: lowGaps > 0 ? lowGaps : (gaps.length > 0 ? 1 : 2), color: '#3b82f6' },
+    { name: 'Critical', value: criticalGaps, color: '#f43f5e' },
+    { name: 'High', value: highGaps, color: '#f97316' },
+    { name: 'Medium', value: mediumGaps, color: '#eab308' },
+    { name: 'Low', value: lowGaps, color: '#3b82f6' },
   ];
 
   const approvedRecs = recommendations.filter((r) => r.approval_status === 'APPROVED' || r.status === 'APPROVED').length;
@@ -175,7 +167,7 @@ export const DashboardPage: React.FC = () => {
             <BookOpen className="w-4 h-4 text-blue-400" />
           </div>
           <div className="mt-2 text-2xl font-bold text-white">
-            {reportSummary?.courses_count || currentCurriculum?.courses?.length || 8}
+            {reportSummary?.courses_count ?? currentCurriculum?.total_courses ?? 0}
           </div>
           <p className="text-[11px] text-slate-400 mt-1">Core & elective courses mapped</p>
         </div>
@@ -186,7 +178,7 @@ export const DashboardPage: React.FC = () => {
             <AlertTriangle className="w-4 h-4 text-amber-400" />
           </div>
           <div className="mt-2 text-2xl font-bold text-amber-400">
-            {gaps.length > 0 ? gaps.length : reportSummary?.gaps_count || 19}
+            {gaps.length > 0 ? gaps.length : reportSummary?.gaps_count ?? 0}
           </div>
           <p className="text-[11px] text-rose-400 mt-1 font-medium">
             {criticalGaps} Critical / {highGaps} High severity
@@ -199,7 +191,7 @@ export const DashboardPage: React.FC = () => {
             <Sparkles className="w-4 h-4 text-indigo-400" />
           </div>
           <div className="mt-2 text-2xl font-bold text-indigo-400">
-            {recommendations.length > 0 ? recommendations.length : reportSummary?.recommendations_count || 5}
+            {recommendations.length > 0 ? recommendations.length : reportSummary?.recommendations_count ?? 0}
           </div>
           <p className="text-[11px] text-slate-400 mt-1">
             {approvedRecs} Approved / {pendingRecs} Pending Review
@@ -208,13 +200,13 @@ export const DashboardPage: React.FC = () => {
 
         <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-4">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-400">Quality Score</span>
+            <span className="text-xs font-medium text-slate-400">Quality Review</span>
             <ShieldCheck className="w-4 h-4 text-emerald-400" />
           </div>
           <div className="mt-2 text-2xl font-bold text-emerald-400">
-            {reportSummary?.quality_score || 100.0}%
+            {reportSummary?.quality_status || 'NOT_EVALUATED'}
           </div>
-          <p className="text-[11px] text-emerald-400 mt-1">Hallucination & safety verified</p>
+          <p className="text-[11px] text-slate-400 mt-1">Model review and evidence-reference checks</p>
         </div>
       </div>
 
@@ -329,21 +321,6 @@ export const DashboardPage: React.FC = () => {
           </p>
         </div>
 
-        <div
-          onClick={() => navigate('/studio')}
-          className="p-4 bg-slate-900/60 hover:bg-slate-800/80 border border-slate-800 hover:border-blue-500/40 rounded-xl transition-all cursor-pointer group"
-        >
-          <div className="flex items-center justify-between mb-2">
-            <Layers className="w-5 h-5 text-blue-400" />
-            <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-blue-400 transition-colors" />
-          </div>
-          <h4 className="text-sm font-semibold text-white group-hover:text-blue-400 transition-colors">
-            Agentic AI Studio (13 Capabilities)
-          </h4>
-          <p className="text-xs text-slate-400 mt-1">
-            Explore live MCP server tools, OpenClaw runtime, swarm parallel execution, and safety audits.
-          </p>
-        </div>
       </div>
     </div>
   );

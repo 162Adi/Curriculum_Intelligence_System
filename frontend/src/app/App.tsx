@@ -18,10 +18,6 @@ import { RecommendationsPage } from '../pages/RecommendationsPage';
 import { FacultyReviewPage } from '../pages/FacultyReviewPage';
 import { ReportsPage } from '../pages/ReportsPage';
 
-// Section B Pages
-import { StudioHubPage } from '../pages/agentic-studio/StudioHubPage';
-import { CapabilityDetailPage } from '../pages/agentic-studio/CapabilityDetailPage';
-
 // System Pages
 import { MemoryExplorerPage } from '../pages/MemoryExplorerPage';
 import { IntegrationsPage } from '../pages/IntegrationsPage';
@@ -56,10 +52,6 @@ export const App: React.FC = () => {
               <Route path="/recommendations" element={<RecommendationsPage />} />
               <Route path="/approvals" element={<FacultyReviewPage />} />
               <Route path="/reports" element={<ReportsPage />} />
-
-              {/* Agentic Studio Routes */}
-              <Route path="/studio" element={<StudioHubPage />} />
-              <Route path="/studio/:slug" element={<CapabilityDetailPage />} />
 
               {/* System Routes */}
               <Route path="/memory" element={<MemoryExplorerPage />} />

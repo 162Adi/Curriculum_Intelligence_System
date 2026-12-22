@@ -79,6 +79,7 @@ export interface Curriculum {
 
 export interface AgentExecution {
   id: string;
+  execution_id?: string;
   curriculum_id: string;
   workflow_type: string;
   status: 'INITIALIZED' | 'RUNNING' | 'COMPLETED' | 'FAILED';
@@ -89,6 +90,7 @@ export interface AgentExecution {
   agent_outputs?: Record<string, any>;
   quality_score?: number;
   error_message?: string;
+  agents?: { agent_name: string; status: string; duration_ms: number; model_used?: string; output?: Record<string, any>; error_message?: string }[];
 }
 
 export interface Gap {
@@ -141,14 +143,6 @@ export interface ApprovalRecord {
   created_at: string;
 }
 
-export interface StudioCapability {
-  id: string;
-  title: string;
-  category: string;
-  summary: string;
-  cis_integration: string;
-  architecture_diagram?: string;
-}
 
 export interface AdminFileItem {
   id: string;

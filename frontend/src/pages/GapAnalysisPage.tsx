@@ -70,10 +70,10 @@ export const GapAnalysisPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-4 text-xs text-slate-300">
-          <div><span className="text-rose-400 font-bold">Critical:</span> Score &ge; 70</div>
-          <div><span className="text-amber-400 font-bold">High:</span> Score &ge; 45</div>
-          <div><span className="text-yellow-400 font-bold">Medium:</span> Score &ge; 25</div>
-          <div><span className="text-blue-400 font-bold">Low:</span> Score &lt; 25</div>
+          <div><span className="text-rose-400 font-bold">Critical:</span> Score &ge; 0.70</div>
+          <div><span className="text-amber-400 font-bold">High:</span> Score &ge; 0.45</div>
+          <div><span className="text-yellow-400 font-bold">Medium:</span> Score &ge; 0.25</div>
+          <div><span className="text-blue-400 font-bold">Low:</span> Score &lt; 0.25</div>
         </div>
       </div>
 
@@ -82,7 +82,7 @@ export const GapAnalysisPage: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2">
           <Filter className="w-4 h-4 text-slate-400 mr-1" />
           <span className="text-xs text-slate-400 mr-1">Category:</span>
-          {['ALL', 'INDUSTRY_SKILL', 'ACADEMIC_STANDARD', 'PREREQUISITE', 'PEDAGOGICAL'].map((cat) => (
+          {['ALL', 'MISSING_SKILL', 'WEAK_COVERAGE', 'ACADEMIC_BENCHMARK', 'PREREQUISITE', 'PRACTICAL_GAP', 'REDUNDANCY'].map((cat) => (
             <button
               key={cat}
               onClick={() => setSelectedCategory(cat)}
@@ -188,10 +188,10 @@ export const GapAnalysisPage: React.FC = () => {
                 <div className="bg-slate-950 border border-slate-800 rounded-lg p-3 shrink-0 flex flex-col items-center justify-center min-w-[150px]">
                   <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Gap Score</div>
                   <div className="text-xl font-bold font-mono text-amber-400 mt-0.5">
-                    {gap.gap_score.toFixed(1)}
+                    {gap.gap_score.toFixed(3)}
                   </div>
                   <div className="text-[9px] text-slate-500 font-mono mt-1">
-                    Imp: {gap.importance_score} | Cov: {(gap.current_coverage * 100).toFixed(0)}%
+                    Imp: {gap.importance_score} | Cov: {((gap.coverage_score ?? gap.current_coverage ?? 0) * 100).toFixed(0)}%
                   </div>
                 </div>
               </div>

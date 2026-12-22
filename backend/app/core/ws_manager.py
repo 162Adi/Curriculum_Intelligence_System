@@ -4,6 +4,7 @@ to the React Flow Agent Control Room and UI dashboards.
 """
 
 import json
+import asyncio
 import logging
 from typing import Dict, List
 from fastapi import WebSocket
@@ -36,9 +37,9 @@ class ConnectionManager:
         if execution_id in self.active_connections:
             payload = json.dumps(message)
             disconnected = []
-            for connection in self.active_connections[execution_id]:
+            for connection in list(self.active_connections[execution_id]):
                 try:
-                    await connection.send_text(payload)
+                    await asyncio.wait_for(connection.send_text(payload), timeout=2)
                 except Exception as e:
                     logger.warning(f"Error sending message to websocket: {e}")
                     disconnected.append(connection)
